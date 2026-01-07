@@ -43,7 +43,14 @@ export default function LndcDashboard() {
     );
   }, []);
 
+  /* ---------- APPROVE WITH CONFIRMATION ---------- */
   const handleApprove = (appId) => {
+    const confirmAction = window.confirm(
+      'Are you sure you want to APPROVE this application?'
+    );
+
+    if (!confirmAction) return;
+
     setLoading(true);
 
     setApplications((prev) =>
@@ -63,11 +70,18 @@ export default function LndcDashboard() {
     setLoading(false);
   };
 
+  /* ---------- REJECT WITH CONFIRMATION ---------- */
   const handleReject = (appId) => {
     if (!remarks.trim()) {
       alert('Please provide remarks for rejection');
       return;
     }
+
+    const confirmAction = window.confirm(
+      'Are you sure you want to REJECT this application?'
+    );
+
+    if (!confirmAction) return;
 
     setLoading(true);
 

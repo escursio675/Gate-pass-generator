@@ -42,11 +42,16 @@ export default function SecurityDashboard() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    // Simulate fetch
     setApplications(mockApplications);
   }, []);
 
+  /* ---------- APPROVE WITH CONFIRMATION ---------- */
   const handleApprove = (appId) => {
+    const confirmAction = window.confirm(
+      'Are you sure you want to APPROVE this application and forward it to CISF?'
+    );
+    if (!confirmAction) return;
+
     setLoading(true);
 
     setTimeout(() => {
@@ -60,11 +65,17 @@ export default function SecurityDashboard() {
     }, 800);
   };
 
+  /* ---------- REJECT WITH CONFIRMATION ---------- */
   const handleReject = (appId) => {
     if (!remarks.trim()) {
       alert('Please provide remarks for rejection');
       return;
     }
+
+    const confirmAction = window.confirm(
+      'Are you sure you want to REJECT this application?'
+    );
+    if (!confirmAction) return;
 
     setLoading(true);
 

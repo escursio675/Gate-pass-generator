@@ -1,37 +1,51 @@
 import { useState } from 'react';
-import { Building2 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
+import ioclLogo from '../assets/iocl-logo.png';
 
 export default function Login() {
   const { login } = useAuth();
   const [selectedRole, setSelectedRole] = useState('');
 
+  // Role descriptions
+  const roleDescription = {
+    intern: 'Apply for gate pass and track approval status',
+    lndc: 'Verify academic and internship details',
+    security: 'Perform security verification',
+    cisf: 'Grant final approval and generate gate pass',
+  };
+
   const handleLogin = (e) => {
     e.preventDefault();
-
     if (!selectedRole) return;
-
     login(selectedRole);
   };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-gray-100 flex items-center justify-center p-4">
       <div className="bg-white rounded-lg shadow-xl p-8 w-full max-w-md">
+        
+        {/* ---------- LOGO & TITLE ---------- */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-blue-600 rounded-full mb-4">
-            <Building2 className="w-8 h-8 text-white" />
-          </div>
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">
-            Digital Intern Gate Pass
+          <img
+            src={ioclLogo}
+            alt="Indian Oil Corporation Limited"
+            className="h-16 mx-auto mb-4"
+          />
+          <h1 className="text-2xl font-bold text-gray-900 mb-1">
+            Digital Intern Gate Pass System
           </h1>
-          <p className="text-gray-600">Management System</p>
+          <p className="text-gray-600 text-sm">
+            Indian Oil Corporation Limited (IOCL)
+          </p>
         </div>
 
+        {/* ---------- LOGIN FORM ---------- */}
         <form onSubmit={handleLogin}>
           <div className="mb-6">
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Select Your Role
             </label>
+
             <select
               value={selectedRole}
               onChange={(e) => setSelectedRole(e.target.value)}
@@ -44,18 +58,40 @@ export default function Login() {
               <option value="security">Security Office</option>
               <option value="cisf">CISF Office</option>
             </select>
+
+            {/* Role description */}
+            {selectedRole && (
+              <p className="mt-2 text-sm text-gray-600">
+                {roleDescription[selectedRole]}
+              </p>
+            )}
           </div>
 
+          {/* Login button */}
           <button
             type="submit"
-            className="w-full bg-blue-600 text-white py-3 rounded-lg font-medium hover:bg-blue-700 transition-colors"
+            disabled={!selectedRole}
+            className={`w-full py-3 rounded-lg font-medium transition-colors ${
+              selectedRole
+                ? 'bg-blue-600 text-white hover:bg-blue-700'
+                : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+            }`}
           >
             Login to Dashboard
           </button>
         </form>
 
-        <div className="mt-6 pt-6 border-t border-gray-200 text-center text-sm text-gray-500">
-          Prototype System – Information Systems Internship Project
+        {/* ---------- FOOTER (UPDATED – STEP 2) ---------- */}
+        <div className="mt-6 pt-6 border-t border-gray-200 text-center text-xs text-gray-500 space-y-2">
+          <p className="font-medium text-gray-700">
+            Indian Oil Corporation Limited – Digboi Refinery
+          </p>
+          <p>
+            Asia’s oldest operating oil refinery (commissioned in 1901), located in Assam.
+          </p>
+          <p>
+            Prototype system developed for intern onboarding and access management.
+          </p>
         </div>
       </div>
     </div>

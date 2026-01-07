@@ -137,42 +137,51 @@ export default function InternDashboard() {
     );
   };
 
-  /* ---------- Status Steps ---------- */
+  /* ---------- Status Steps (IMPROVED – NO REDUNDANCY) ---------- */
   const getStatusSteps = (status) => {
     const steps = [
-      'submitted',
-      'lndc_approved',
-      'security_approved',
-      'cisf_approved',
-      'gate_pass_generated',
+      { key: 'submitted', label: 'Submitted' },
+      { key: 'lndc_approved', label: 'L&D' },
+      { key: 'security_approved', label: 'Security' },
+      { key: 'cisf_approved', label: 'CISF' },
+      { key: 'gate_pass_generated', label: 'Gate Pass' },
     ];
 
-    const currentIndex = steps.indexOf(status);
+    const currentIndex = steps.findIndex((s) => s.key === status);
 
     return steps.map((step, index) => {
       const completed = index <= currentIndex;
 
       return (
-        <div key={step} className="flex items-center">
-          <div
-            className={`w-10 h-10 rounded-full flex items-center justify-center ${
-              completed ? 'bg-green-500 text-white' : 'bg-gray-200 text-gray-400'
-            }`}
-          >
-            {completed ? (
-              <CheckCircle className="w-5 h-5" />
-            ) : (
-              index + 1
+        <div key={step.key} className="flex flex-col items-center">
+          <div className="flex items-center">
+            <div
+              className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                completed
+                  ? 'bg-green-500 text-white'
+                  : 'bg-gray-200 text-gray-400'
+              }`}
+            >
+              {completed ? (
+                <CheckCircle className="w-5 h-5" />
+              ) : (
+                index + 1
+              )}
+            </div>
+
+            {index < steps.length - 1 && (
+              <div
+                className={`w-20 h-1 mx-2 ${
+                  completed ? 'bg-green-500' : 'bg-gray-200'
+                }`}
+              />
             )}
           </div>
 
-          {index < steps.length - 1 && (
-            <div
-              className={`w-20 h-1 mx-2 ${
-                completed ? 'bg-green-500' : 'bg-gray-200'
-              }`}
-            />
-          )}
+          {/* Label below step */}
+          <span className="mt-1 text-xs text-gray-600">
+            {step.label}
+          </span>
         </div>
       );
     });
