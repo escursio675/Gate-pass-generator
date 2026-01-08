@@ -1,10 +1,15 @@
 import { useState } from 'react';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import ioclLogo from '../assets/iocl-logo.png';
+import { userCredentials } from '../assets/userCredentials';
 
 export default function Login() {
   const { login } = useAuth();
   const [selectedRole, setSelectedRole] = useState('');
+  const [userId, setUserId] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+
 
   // Role descriptions
   const roleDescription = {
@@ -16,7 +21,35 @@ export default function Login() {
 
   const handleLogin = (e) => {
     e.preventDefault();
+    setError('');
+
     if (!selectedRole) return;
+
+    const usersForRole = userCredentials[selectedRole];
+
+    if (!usersForRole) {
+      setError('Invalid role selected');
+      return;
+    }
+
+    const validUser = usersForRole.find(
+      (user) => user.id === userId && user.password === password
+    );
+
+    if (!validUser) {
+      setError('Invalid ID or Password');
+      return;
+    }
+
+    // Store logged-in user (frontend only)
+    localStorage.setItem(
+      'loggedInUser',
+      JSON.stringify({
+        role: selectedRole,
+        ...validUser,
+      })
+    );
+
     login(selectedRole);
   };
 
@@ -58,6 +91,33 @@ export default function Login() {
               <option value="security">Security Office</option>
               <option value="cisf">CISF Office</option>
             </select>
+
+            {/* Role-based Credentials */}
+            {selectedRole && (
+              <div className="mb-6 space-y-4">
+                <input
+                  type="text"
+                  placeholder={`${selectedRole.toUpperCase()} ID`}
+                  value={userId}
+                  onChange={(e) => setUserId(e.target.value)}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                  required
+                />
+
+                <input
+                  type="password"
+                  placeholder="Password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                  required
+                />
+
+                {error && (
+                  <p className="text-sm text-red-600">{error}</p>
+                )}
+              </div>
+            )}
 
             {/* Role description */}
             {selectedRole && (
