@@ -9,42 +9,7 @@ import {
   Download,
 } from 'lucide-react';
 
-/* ---------- Mock Data ---------- */
-const mockApplications = [
-  {
-    id: 'a1b2c3d4e5',
-    name: 'Rahul Sharma',
-    email: 'rahul@example.com',
-    college: 'IIT Guwahati',
-    department: 'Computer Science',
-    duration_from: '2025-01-01',
-    duration_to: '2025-01-30',
-    status: 'security_approved',
-    lndc_remarks: 'Approved by L&DC',
-    security_remarks: 'Security clearance verified',
-  },
-  {
-    id: 'f6g7h8i9j0',
-    name: 'Ananya Singh',
-    email: 'ananya@example.com',
-    college: 'NIT Silchar',
-    department: 'Mechanical',
-    duration_from: '2025-01-05',
-    duration_to: '2025-02-05',
-    status: 'cisf_approved',
-  },
-  {
-    id: 'k1l2m3n4o5',
-    name: 'Vikram Patel',
-    email: 'vikram@example.com',
-    college: 'BITS Pilani',
-    department: 'Electrical',
-    duration_from: '2025-01-10',
-    duration_to: '2025-02-10',
-    status: 'gate_pass_generated',
-    gate_pass_id: 'GP-2025-0001',
-  },
-];
+const API_BASE = 'http://localhost:5000/api';
 
 export default function CisfDashboard() {
   const [applications, setApplications] = useState([]);
@@ -53,34 +18,58 @@ export default function CisfDashboard() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    setApplications(mockApplications);
+    const fetchApplications = async () => {
+      try {
+        const resApproved = await fetch(
+          `${API_BASE}/applications?status=security_approved`
+        );
+        const resRejected = await fetch(
+          `${API_BASE}/applications?status=cisf_rejected`
+        );
+
+        const approved = await resApproved.json();
+        const rejected = await resRejected.json();
+
+        setApplications([...approved, ...rejected]);
+      } catch (error) {
+        console.error('Failed to fetch applications', error);
+      }
+    };
+
+    fetchApplications();
   }, []);
 
   /* ---------- FINAL APPROVAL ---------- */
-  const handleApprove = (appId) => {
+  const handleApprove = async (appId) => {
+
     if (!remarks.trim()) {
-      alert('Please enter remarks before final approval');
+      alert('Please enter remarks');
       return;
     }
 
-    const confirmAction = window.confirm(
-      'Are you sure you want to grant FINAL approval?'
-    );
-    if (!confirmAction) return;
+    if (!window.confirm('Grant final approval?')) return;
 
     setLoading(true);
 
-    setApplications((prev) =>
-      prev.map((app) =>
-        app.id === appId
-          ? {
-              ...app,
-              status: 'cisf_approved',
-              cisf_remarks: remarks,
-            }
-          : app
-      )
-    );
+    try {
+      await fetch(`${API_BASE}/applications/${appId}/status`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          status: 'cisf_approved',
+          remarks,
+        }),
+      });
+
+      // 🔑 REMOVE FROM CISF LIST
+      setApplications((prev) =>
+        prev.filter((app) => app._id !== appId)
+      );
+    } catch (error) {
+      console.error('Final approval failed', error);
+    }
 
     setSelectedApp(null);
     setRemarks('');
@@ -88,30 +77,30 @@ export default function CisfDashboard() {
   };
 
   /* ---------- FINAL REJECT (NEW) ---------- */
-  const handleReject = (appId) => {
+  const handleReject = async (appId) => {
     if (!remarks.trim()) {
-      alert('Please provide remarks for rejection');
+      alert('Please provide remarks');
       return;
     }
 
-    const confirmAction = window.confirm(
-      'Are you sure you want to REJECT this application?'
-    );
-    if (!confirmAction) return;
+    if (!window.confirm('Reject this application?')) return;
 
     setLoading(true);
 
-    setApplications((prev) =>
-      prev.map((app) =>
-        app.id === appId
-          ? {
-              ...app,
-              status: 'cisf_rejected',
-              cisf_remarks: remarks,
-            }
-          : app
-      )
-    );
+    try {
+      await fetch(`${API_BASE}/applications/${appId}/status`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          status: 'cisf_rejected',
+          remarks,
+        }),
+      });
+    } catch (error) {
+      console.error('Reject failed', error);
+    }
 
     setSelectedApp(null);
     setRemarks('');
@@ -119,35 +108,29 @@ export default function CisfDashboard() {
   };
 
   /* ---------- GATE PASS ID GENERATION ---------- */
-  const generateGatePassId = () => {
-    const year = new Date().getFullYear();
-    const random = Math.floor(1000 + Math.random() * 9000);
-    return `GP-${year}-${random}`;
-  };
-
-  const handleGenerateGatePass = (appId) => {
-    const confirmAction = window.confirm(
-      'Generate Gate Pass for this application?'
-    );
-    if (!confirmAction) return;
-
-    const gatePassId = generateGatePassId();
+  const handleGenerateGatePass = async (appId) => {
+    if (!window.confirm('Generate gate pass?')) return;
 
     setLoading(true);
 
-    setApplications((prev) =>
-      prev.map((app) =>
-        app.id === appId
-          ? {
-              ...app,
-              status: 'gate_pass_generated',
-              gate_pass_id: gatePassId,
-            }
-          : app
-      )
-    );
+    try {
+      await fetch(`${API_BASE}/applications/${appId}/status`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          status: 'gate_pass_generated',
+        }),
+      });
 
-    alert(`Gate Pass Generated Successfully!\nID: ${gatePassId}`);
+      setApplications((prev) =>
+        prev.filter((app) => app._id !== appId)
+      );
+    } catch (error) {
+      console.error('Gate pass generation failed', error);
+    }
+
     setSelectedApp(null);
     setLoading(false);
   };
@@ -165,13 +148,13 @@ export default function CisfDashboard() {
           <div className="space-y-3">
             {applications.map((app) => (
               <div
-                key={app.id}
+                key={app._id}
                 onClick={() => {
                   setSelectedApp(app);
                   setRemarks('');
                 }}
                 className={`p-4 border rounded-lg cursor-pointer ${
-                  selectedApp?.id === app.id
+                  selectedApp?.id === app._id
                     ? 'border-blue-500 bg-blue-50'
                     : 'border-gray-200 hover:border-gray-300'
                 }`}
@@ -222,7 +205,7 @@ export default function CisfDashboard() {
                 {selectedApp.name}
               </h3>
               <p className="text-sm text-gray-600 mb-4">
-                Application ID: {selectedApp.id.slice(0, 8)}
+                Application ID: {selectedApp._id.slice(0, 8)}
               </p>
 
               {selectedApp.gate_pass_id && (
@@ -271,7 +254,7 @@ export default function CisfDashboard() {
 
                   <div className="flex space-x-3">
                     <button
-                      onClick={() => handleApprove(selectedApp.id)}
+                      onClick={() => handleApprove(selectedApp._id)}
                       disabled={loading}
                       className="flex-1 flex items-center justify-center px-4 py-3 bg-blue-500 hover:bg-blue-600 text-white rounded-md transition-colors"
                     >
@@ -280,7 +263,7 @@ export default function CisfDashboard() {
                     </button>
 
                     <button
-                      onClick={() => handleReject(selectedApp.id)}
+                      onClick={() => handleReject(selectedApp._id)}
                       disabled={loading}
                       className="flex-1 flex items-center justify-center px-4 py-3 bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 rounded-md transition-colors"
                     >
@@ -294,7 +277,7 @@ export default function CisfDashboard() {
               {selectedApp.status === 'cisf_approved' && (
                 <button
                   onClick={() =>
-                    handleGenerateGatePass(selectedApp.id)
+                    handleGenerateGatePass(selectedApp._id)
                   }
                   className="w-full bg-blue-600 text-white py-3 rounded-md flex items-center justify-center"
                 >
@@ -415,7 +398,7 @@ function Doc({ name }) {
 
 //     setApplications((prev) =>
 //       prev.map((app) =>
-//         app.id === appId
+//         app._id === appId
 //           ? {
 //               ...app,
 //               status: 'cisf_approved',
@@ -449,7 +432,7 @@ function Doc({ name }) {
 
 //     setApplications((prev) =>
 //       prev.map((app) =>
-//         app.id === appId
+//         app._id === appId
 //           ? {
 //               ...app,
 //               status: 'gate_pass_generated',
@@ -477,13 +460,13 @@ function Doc({ name }) {
 //           <div className="space-y-3">
 //             {applications.map((app) => (
 //               <div
-//                 key={app.id}
+//                 key={app._id}
 //                 onClick={() => {
 //                   setSelectedApp(app);
 //                   setRemarks('');
 //                 }}
 //                 className={`p-4 border rounded-lg cursor-pointer ${
-//                   selectedApp?.id === app.id
+//                   selectedApp?.id === app._id
 //                     ? 'border-blue-500 bg-blue-50'
 //                     : 'border-gray-200 hover:border-gray-300'
 //                 }`}

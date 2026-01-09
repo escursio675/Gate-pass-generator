@@ -2,32 +2,8 @@ import { useState, useEffect } from 'react';
 import Layout from './Layout';
 import { CheckCircle, XCircle, FileText, Eye } from 'lucide-react';
 
-/* ---------- Mock Applications ---------- */
-const mockApplications = [
-  {
-    id: 'lndc1',
-    name: 'Rahul Sharma',
-    email: 'rahul@example.com',
-    college: 'IIT Guwahati',
-    department: 'Computer Science',
-    duration_from: '2025-01-01',
-    duration_to: '2025-01-30',
-    created_at: '2024-12-20',
-    status: 'submitted',
-  },
-  {
-    id: 'lndc2',
-    name: 'Ananya Singh',
-    email: 'ananya@example.com',
-    college: 'NIT Silchar',
-    department: 'Mechanical',
-    duration_from: '2025-01-05',
-    duration_to: '2025-02-05',
-    created_at: '2024-12-18',
-    status: 'lndc_rejected',
-    lndc_remarks: 'Incomplete documents',
-  },
-];
+const API_BASE = 'http://localhost:5000/api';
+
 
 export default function LndcDashboard() {
   const [applications, setApplications] = useState([]);
@@ -36,34 +12,51 @@ export default function LndcDashboard() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    setApplications(
-      mockApplications.filter((a) =>
-        ['submitted', 'lndc_rejected'].includes(a.status)
-      )
-    );
+    const fetchApplications = async () => {
+      try {
+        const resSubmitted = await fetch(
+          `${API_BASE}/applications?status=submitted`
+        );
+        const resRejected = await fetch(
+          `${API_BASE}/applications?status=lndc_rejected`
+        );
+
+        const submitted = await resSubmitted.json();
+        const rejected = await resRejected.json();
+
+        setApplications([...submitted, ...rejected]);
+      } catch (error) {
+        console.error('Failed to fetch applications', error);
+      }
+    };
+
+    fetchApplications();
   }, []);
 
   /* ---------- APPROVE WITH CONFIRMATION ---------- */
-  const handleApprove = (appId) => {
-    const confirmAction = window.confirm(
-      'Are you sure you want to APPROVE this application?'
-    );
-
-    if (!confirmAction) return;
+  const handleApprove = async (appId) => {
+    if (!window.confirm('Approve this application?')) return;
 
     setLoading(true);
 
-    setApplications((prev) =>
-      prev.map((app) =>
-        app.id === appId
-          ? {
-              ...app,
-              status: 'lndc_approved',
-              lndc_remarks: remarks || 'Approved',
-            }
-          : app
-      )
-    );
+    try {
+      await fetch(`${API_BASE}/applications/${appId}/status`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          status: 'lndc_approved',
+          remarks: remarks || 'Approved by L&DC',
+        }),
+      });
+
+      setApplications((prev) =>
+        prev.filter((app) => app._id !== appId)
+      );
+    } catch (error) {
+      console.error('Approve failed', error);
+    }
 
     setSelectedApp(null);
     setRemarks('');
@@ -71,31 +64,38 @@ export default function LndcDashboard() {
   };
 
   /* ---------- REJECT WITH CONFIRMATION ---------- */
-  const handleReject = (appId) => {
+  const handleReject = async (appId) => {
     if (!remarks.trim()) {
-      alert('Please provide remarks for rejection');
+      alert('Please provide remarks');
       return;
     }
 
-    const confirmAction = window.confirm(
-      'Are you sure you want to REJECT this application?'
-    );
-
-    if (!confirmAction) return;
+    if (!window.confirm('Reject this application?')) return;
 
     setLoading(true);
 
-    setApplications((prev) =>
-      prev.map((app) =>
-        app.id === appId
-          ? {
-              ...app,
-              status: 'lndc_rejected',
-              lndc_remarks: remarks,
-            }
-          : app
-      )
-    );
+    try {
+      await fetch(`${API_BASE}/applications/${appId}/status`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          status: 'lndc_rejected',
+          remarks,
+        }),
+      });
+
+      setApplications((prev) =>
+        prev.map((app) =>
+          app._id === appId
+            ? { ...app, status: 'lndc_rejected', lndc_remarks: remarks }
+            : app
+        )
+      );
+    } catch (error) {
+      console.error('Reject failed', error);
+    }
 
     setSelectedApp(null);
     setRemarks('');
@@ -119,13 +119,13 @@ export default function LndcDashboard() {
             <div className="space-y-3">
               {applications.map((app) => (
                 <div
-                  key={app.id}
+                  key={app._id}
                   onClick={() => {
                     setSelectedApp(app);
                     setRemarks('');
                   }}
                   className={`p-4 border rounded-lg cursor-pointer transition-colors ${
-                    selectedApp?.id === app.id
+                    selectedApp?.id === app._id
                       ? 'border-blue-500 bg-blue-50'
                       : 'border-gray-200 hover:border-gray-300'
                   }`}
@@ -137,7 +137,7 @@ export default function LndcDashboard() {
                         {app.college}
                       </p>
                       <p className="text-xs text-gray-500 mt-1">
-                        {new Date(app.created_at).toLocaleDateString()}
+                        {new Date(app.createdAt).toLocaleDateString()}
                       </p>
                     </div>
                     <Eye className="w-4 h-4 text-gray-400" />
@@ -155,11 +155,11 @@ export default function LndcDashboard() {
               <div className="flex justify-between mb-6">
                 <div>
                   <h3 className="text-xl font-semibold">
-                    {selectedApp.name}
+                    {selectedApp?.name}
                   </h3>
                   <p className="text-sm text-gray-600">
                     Application ID:{' '}
-                    {selectedApp.id.slice(0, 8)}
+                    {selectedApp._id.slice(0, 8)}
                   </p>
                 </div>
                 <span className="px-3 py-1 bg-blue-100 text-blue-800 text-sm rounded-full">
@@ -168,18 +168,18 @@ export default function LndcDashboard() {
               </div>
 
               <div className="grid grid-cols-2 gap-4 mb-6">
-                <Info label="Email" value={selectedApp.email} />
-                <Info label="College" value={selectedApp.college} />
+                <Info label="Email" value={selectedApp?.email} />
+                <Info label="College" value={selectedApp?.college} />
                 <Info
                   label="Department"
-                  value={selectedApp.department}
+                  value={selectedApp?.department}
                 />
                 <Info
                   label="Duration"
                   value={`${new Date(
-                    selectedApp.duration_from
+                    selectedApp?.duration_from
                   ).toLocaleDateString()} - ${new Date(
-                    selectedApp.duration_to
+                    selectedApp?.duration_to
                   ).toLocaleDateString()}`}
                 />
               </div>
@@ -209,7 +209,7 @@ export default function LndcDashboard() {
 
               <div className="flex space-x-3">
                 <button
-                  onClick={() => handleApprove(selectedApp.id)}
+                  onClick={() => handleApprove(selectedApp._id)}
                   disabled={loading}
                   className="flex-1 flex items-center justify-center px-4 py-3 bg-blue-500 hover:bg-blue-600 text-white rounded-md transition-colors"
                 >
@@ -218,7 +218,7 @@ export default function LndcDashboard() {
                 </button>
 
                 <button
-                  onClick={() => handleReject(selectedApp.id)}
+                  onClick={() => handleReject(selectedApp._id)}
                   disabled={loading}
                   className="flex-1 flex items-center justify-center px-4 py-3 bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 rounded-md transition-colors"
                 >

@@ -2,36 +2,7 @@ import { useState, useEffect } from 'react';
 import Layout from './Layout';
 import { CheckCircle, XCircle, FileText, Eye, Shield } from 'lucide-react';
 
-/* ---------------- MOCK DATA ---------------- */
-
-const mockApplications = [
-  {
-    id: 'a1b2c3d4',
-    name: 'Rahul Sharma',
-    email: 'rahul.sharma@example.com',
-    college: 'IIT Guwahati',
-    department: 'Computer Science',
-    duration_from: '2026-01-01',
-    duration_to: '2026-01-30',
-    created_at: '2025-12-20',
-    status: 'lndc_approved',
-    lndc_remarks: 'Eligible for internship',
-    lndc_reviewed_at: '2025-12-22',
-  },
-  {
-    id: 'e5f6g7h8',
-    name: 'Ananya Das',
-    email: 'ananya.das@example.com',
-    college: 'NIT Silchar',
-    department: 'Mechanical',
-    duration_from: '2026-01-05',
-    duration_to: '2026-02-05',
-    created_at: '2025-12-18',
-    status: 'security_rejected',
-    lndc_remarks: 'Documents verified',
-    lndc_reviewed_at: '2025-12-21',
-  },
-];
+const API_BASE = 'http://localhost:5000/api';
 
 /* ---------------- COMPONENT ---------------- */
 
@@ -42,66 +13,86 @@ export default function SecurityDashboard() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    setApplications(
-      mockApplications.filter(
-        (app) =>
-          app.status === 'lndc_approved' ||
-          app.status === 'security_rejected'
-      )
-    );
+    const fetchApplications = async () => {
+      try {
+        const resApproved = await fetch(
+          `${API_BASE}/applications?status=lndc_approved`
+        );
+        const resRejected = await fetch(
+          `${API_BASE}/applications?status=security_rejected`
+        );
+
+        const approved = await resApproved.json();
+        const rejected = await resRejected.json();
+
+        setApplications([...approved, ...rejected]);
+      } catch (error) {
+        console.error('Failed to fetch applications', error);
+      }
+    };
+
+    fetchApplications();
   }, []);
 
   /* ---------- APPROVE WITH CONFIRMATION ---------- */
-  const handleApprove = (appId) => {
-    const confirmAction = window.confirm(
-      'Are you sure you want to APPROVE this application and forward it to CISF?'
-    );
-    if (!confirmAction) return;
+  const handleApprove = async (appId) => {
+    if (!window.confirm('Approve and forward to CISF?')) return;
 
     setLoading(true);
 
-    setTimeout(() => {
-      alert(`Application ${appId} approved and forwarded to CISF`);
+    try {
+      await fetch(`${API_BASE}/applications/${appId}/status`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          status: 'security_approved',
+          remarks: remarks || 'Security clearance verified',
+        }),
+      });
+
       setApplications((prev) =>
-        prev.map((app) =>
-          app.id === appId
-            ? {
-                ...app,
-                status: 'security_approved',
-                security_remarks: remarks || 'Approved by Security',
-              }
-            : app
-        )
+        prev.filter((app) => app._id !== appId)
       );
-      setSelectedApp(null);
-      setRemarks('');
-      setLoading(false);
-    }, 800);
+    } catch (error) {
+      console.error('Approve failed', error);
+    }
+
+    setSelectedApp(null);
+    setRemarks('');
+    setLoading(false);
   };
 
   /* ---------- REJECT WITH CONFIRMATION ---------- */
-  const handleReject = (appId) => {
+  const handleReject = async (appId) => {
     if (!remarks.trim()) {
-      alert('Please provide remarks for rejection');
+      alert('Please provide remarks');
       return;
     }
 
-    const confirmAction = window.confirm(
-      'Are you sure you want to REJECT this application?'
-    );
-    if (!confirmAction) return;
+    if (!window.confirm('Reject this application?')) return;
 
     setLoading(true);
 
-    setTimeout(() => {
-      alert(`Application ${appId} rejected`);
-      setApplications((prev) =>
-        prev.filter((app) => app.id !== appId)
-      );
-      setSelectedApp(null);
-      setRemarks('');
-      setLoading(false);
-    }, 800);
+    try {
+      await fetch(`${API_BASE}/applications/${appId}/status`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          status: 'security_rejected',
+          remarks,
+        }),
+      });
+    } catch (error) {
+      console.error('Reject failed', error);
+    }
+
+    setSelectedApp(null);
+    setRemarks('');
+    setLoading(false);
   };
 
   return (
@@ -120,13 +111,13 @@ export default function SecurityDashboard() {
             <div className="space-y-3">
               {applications.map((app) => (
                 <div
-                  key={app.id}
+                  key={app._id}
                   onClick={() => {
                     setSelectedApp(app);
                     setRemarks('');
                   }}
                   className={`p-4 border rounded-lg cursor-pointer transition-colors ${
-                    selectedApp?.id === app.id
+                    selectedApp?._id === app._id
                       ? 'border-blue-500 bg-blue-50'
                       : 'border-gray-200 hover:border-gray-300'
                   }`}
@@ -156,7 +147,7 @@ export default function SecurityDashboard() {
                 <div>
                   <h3 className="text-xl font-semibold">{selectedApp.name}</h3>
                   <p className="text-sm text-gray-600">
-                    Application ID: {selectedApp.id.slice(0, 8)}
+                    Application ID: {selectedApp._id.slice(0, 8)}
                   </p>
                 </div>
                 <span className="px-3 py-1 bg-green-100 text-green-800 text-sm rounded-full">
@@ -214,7 +205,7 @@ export default function SecurityDashboard() {
 
               <div className="flex space-x-3">
                 <button
-                  onClick={() => handleApprove(selectedApp.id)}
+                  onClick={() => handleApprove(selectedApp._id)}
                   disabled={loading}
                   className="flex-1 flex items-center justify-center px-4 py-3 bg-blue-500 hover:bg-blue-600 text-white rounded-md transition-colors"
                 >
@@ -223,7 +214,7 @@ export default function SecurityDashboard() {
                 </button>
 
                 <button
-                  onClick={() => handleReject(selectedApp.id)}
+                  onClick={() => handleReject(selectedApp._id)}
                   disabled={loading}
                   className="flex-1 flex items-center justify-center px-4 py-3 bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 rounded-md transition-colors"
                 >

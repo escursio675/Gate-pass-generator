@@ -9,6 +9,8 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
 
+const API_BASE = 'http://localhost:5000/api';
+
 export default function InternDashboard() {
   const { user } = useAuth();
   const [application, setApplication] = useState(null);
@@ -26,16 +28,44 @@ export default function InternDashboard() {
     photo: null,
   });
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
 
-    setApplication({
-      ...formData,
-      status: 'submitted',
-    });
+    try {
+      const payload = new FormData();
 
-    setLoading(false);
+      payload.append('name', formData.name);
+      payload.append('email', formData.email);
+      payload.append('college', formData.college);
+      payload.append('department', formData.department);
+      payload.append('duration_from', formData.duration_from);
+      payload.append('duration_to', formData.duration_to);
+
+      payload.append('acceptance_letter', formData.acceptanceLetter);
+      payload.append('college_id', formData.collegeId);
+      payload.append('photo', formData.photo);
+
+      const res = await fetch(
+        'http://localhost:5000/api/applications',
+        {
+          method: 'POST',
+          body: payload,
+        }
+      );
+
+      if (!res.ok) {
+        throw new Error('Failed to submit application');
+      }
+
+      const data = await res.json();
+      setApplication(data);
+    } catch (error) {
+      alert('Application submission failed');
+      console.error(error);
+    } finally {
+      setLoading(false);
+    }
   };
 
   /* ---------- STATUS BADGES (UPDATED) ---------- */
@@ -173,40 +203,79 @@ export default function InternDashboard() {
               <hr className="border-gray-400 mb-10" />
 
               <div className="space-y-6">
-                {[
-                  ['Acceptance Letter (PDF)', 'acceptanceLetter'],
-                  ['College ID (PDF)', 'collegeId'],
-                  ['Passport Size Photograph', 'photo'],
-                ].map(([label, key]) => (
-                  <div
-                    key={key}
-                    className="bg-white border border-gray-400 p-6 flex justify-between"
-                  >
-                    <p>{label}</p>
-                    <label className="text-blue-700 cursor-pointer">
-                      <Upload className="inline w-4 h-4 mr-2" />
-                      Upload
-                      <input
-                        type="file"
-                        hidden
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            [key]: e.target.files[0],
-                          })
-                        }
-                      />
-                    </label>
-                  </div>
-                ))}
+                {/* Acceptance Letter */}
+                <div className="bg-white border border-gray-400 p-6 flex justify-between">
+                  <p>Acceptance Letter (PDF)</p>
+                  <label className="text-blue-700 cursor-pointer">
+                    <Upload className="inline w-4 h-4 mr-2" />
+                    Upload
+                    <input
+                      type="file"
+                      accept="application/pdf"
+                      hidden
+                      required
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          acceptanceLetter: e.target.files[0],
+                        })
+                      }
+                    />
+                  </label>
+                </div>
+
+                {/* College ID */}
+                <div className="bg-white border border-gray-400 p-6 flex justify-between">
+                  <p>College ID (PDF)</p>
+                  <label className="text-blue-700 cursor-pointer">
+                    <Upload className="inline w-4 h-4 mr-2" />
+                    Upload
+                    <input
+                      type="file"
+                      accept="application/pdf"
+                      hidden
+                      required
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          collegeId: e.target.files[0],
+                        })
+                      }
+                    />
+                  </label>
+                </div>
+
+                {/* Photograph */}
+                <div className="bg-white border border-gray-400 p-6 flex justify-between">
+                  <p>Passport Size Photograph (JPG / PNG)</p>
+                  <label className="text-blue-700 cursor-pointer">
+                    <Upload className="inline w-4 h-4 mr-2" />
+                    Upload
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png"
+                      hidden
+                      required
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          photo: e.target.files[0],
+                        })
+                      }
+                    />
+                  </label>
+                </div>
               </div>
             </section>
 
             <button
               type="submit"
-              className="bg-blue-700 text-white px-14 py-2.5"
+              disabled={loading}
+              className={`px-14 py-2.5 text-white ${
+                loading ? 'bg-gray-400 cursor-not-allowed' : 'bg-blue-700'
+              }`}
             >
-              Submit
+              {loading ? 'Submitting...' : 'Submit'}
             </button>
           </form>
         )}
