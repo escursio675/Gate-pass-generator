@@ -21,7 +21,7 @@ export default function Layout({ children, title }) {
               />
               <div>
                 <h1 className="text-lg font-semibold text-gray-900">
-                  Trainee Onboarding Platform
+                  Digital Gate Pass System
                 </h1>
                 
               </div>

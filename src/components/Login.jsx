@@ -36,7 +36,7 @@ export default function Login() {
               className="h-16 mx-auto mb-4"
             />
             <h1 className="text-2xl font-bold text-gray-900 mb-1">
-              Trainee Onboarding Platform
+              Digital Gate Pass System
             </h1>
           </div>
 
@@ -125,12 +125,3 @@ export default function Login() {
     </div>
   );
 }
-
-
-
-
-
-
-
-
-

@@ -211,7 +211,7 @@ export default function LndcDashboard() {
                 <button
                   onClick={() => handleApprove(selectedApp.id)}
                   disabled={loading}
-                  className="flex-1 flex items-center justify-center px-4 py-3 bg-green-600 text-white rounded-md"
+                  className="flex-1 flex items-center justify-center px-4 py-3 bg-blue-500 hover:bg-blue-600 text-white rounded-md transition-colors"
                 >
                   <CheckCircle className="w-5 h-5 mr-2" />
                   Approve Application
@@ -220,7 +220,7 @@ export default function LndcDashboard() {
                 <button
                   onClick={() => handleReject(selectedApp.id)}
                   disabled={loading}
-                  className="flex-1 flex items-center justify-center px-4 py-3 bg-red-600 text-white rounded-md"
+                  className="flex-1 flex items-center justify-center px-4 py-3 bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 rounded-md transition-colors"
                 >
                   <XCircle className="w-5 h-5 mr-2" />
                   Reject Application
