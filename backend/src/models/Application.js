@@ -2,6 +2,13 @@ import mongoose from 'mongoose';
 
 const applicationSchema = new mongoose.Schema(
   {
+    /* ---------- LINK TO INTERN USER ---------- */
+    intern: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+    },
+
     /* ---------- INTERN BASIC DETAILS ---------- */
     name: {
       type: String,
@@ -36,7 +43,7 @@ const applicationSchema = new mongoose.Schema(
       required: true,
     },
 
-    /* ---------- DOCUMENTS (FILE METADATA FOR NOW) ---------- */
+    /* ---------- DOCUMENTS ---------- */
     documents: {
       photo: {
         type: String,
@@ -68,23 +75,13 @@ const applicationSchema = new mongoose.Schema(
       default: 'submitted',
     },
 
-    /* ---------- REMARKS FROM AUTHORITIES ---------- */
-    lndc_remarks: {
-      type: String,
-    },
-
-    security_remarks: {
-      type: String,
-    },
-
-    cisf_remarks: {
-      type: String,
-    },
+    /* ---------- REMARKS ---------- */
+    lndc_remarks: String,
+    security_remarks: String,
+    cisf_remarks: String,
 
     /* ---------- FINAL GATE PASS ---------- */
-    gate_pass_id: {
-      type: String,
-    },
+    gate_pass_id: String,
   },
   { timestamps: true }
 );

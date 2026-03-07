@@ -2,8 +2,24 @@ import { useState, useEffect } from 'react';
 import Layout from './Layout';
 import { CheckCircle, XCircle, FileText, Eye } from 'lucide-react';
 
-const API_BASE = 'http://localhost:5000/api';
+function DocumentLink({ label, path }) {
+  if (!path) return null;
 
+  return (
+    <a
+      href={`${FILE_BASE}/${path}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="flex items-center px-3 py-2 bg-gray-100 rounded text-sm hover:bg-gray-200"
+    >
+      <span className="mr-2">📄</span>
+      {label}
+    </a>
+  );
+}
+
+const API_BASE = 'http://localhost:5000/api';
+const FILE_BASE = 'http://localhost:5000';
 
 export default function LndcDashboard() {
   const [applications, setApplications] = useState([]);
@@ -189,8 +205,18 @@ export default function LndcDashboard() {
                   Uploaded Documents
                 </p>
                 <div className="flex space-x-3">
-                  <Doc name="Resume.pdf" />
-                  <Doc name="ID_Proof.pdf" />
+                  <DocumentLink
+                    label="Acceptance Letter"
+                    path={selectedApp?.documents?.acceptance_letter}
+                  />
+                  <DocumentLink
+                    label="College ID"
+                    path={selectedApp?.documents?.college_id}
+                  />
+                  <DocumentLink
+                    label="Photograph"
+                    path={selectedApp?.documents?.photo}
+                  />
                 </div>
               </div>
 

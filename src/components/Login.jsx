@@ -1,12 +1,16 @@
 import { useState } from 'react';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import ioclLogo from '../assets/iocl-logo.png';
+import { useNavigate } from 'react-router-dom'; //new
 
 export default function Login() {
   const { login } = useAuth();
-  const [selectedRole, setSelectedRole] = useState('');
+  //const [selectedRole, setSelectedRole] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const navigate = useNavigate();
+
+  const API_BASE = 'http://localhost:5000/api'; //new
 
   const roleDescription = {
     intern: 'Apply for gate pass and track approval status',
@@ -15,12 +19,72 @@ export default function Login() {
     cisf: 'Grant final approval and generate gate pass',
   };
 
-  const isFormComplete = selectedRole && username && password;
+  //const isFormComplete = selectedRole && username && password;
+  const isFormComplete = username && password;
+  //old
+  // const handleLogin = (e) => {
+  //   e.preventDefault();
+  //   if (!isFormComplete) return;
+  //   login(selectedRole);
+  // };
 
-  const handleLogin = (e) => {
+  //1st
+  // const handleLogin = async (e) => {
+  //   e.preventDefault();
+
+  //   try {
+  //     await login(username, password);
+
+  //     // Get role from localStorage (set by AuthContext)
+  //     const savedUser = JSON.parse(localStorage.getItem('user'));
+
+  //     if (!savedUser) return;
+
+  //     // Redirect based on role
+  //     switch (savedUser.role) {
+  //       case 'intern':
+  //         navigate('/intern');
+  //         break;
+  //       case 'lndc':
+  //         navigate('/lndc');
+  //         break;
+  //       case 'security':
+  //         navigate('/security');
+  //         break;
+  //       case 'cisf':
+  //         navigate('/cisf');
+  //         break;
+  //       default:
+  //         navigate('/');
+  //     }
+  //   } catch (error) {
+  //     alert('Invalid username or password');
+  //   }
+  // };
+
+  //2nd
+  const handleLogin = async (e) => {
     e.preventDefault();
-    if (!isFormComplete) return;
-    login(selectedRole);
+
+    try {
+      const res = await fetch(`${API_BASE}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+      });
+
+      if (!res.ok) {
+        throw new Error('Invalid credentials');
+      }
+
+      const data = await res.json();
+
+      login(data.user, data.token);
+
+      navigate(`/${data.user.role}`);
+    } catch (err) {
+      alert('Invalid username or password');
+    }
   };
 
   return (
@@ -47,7 +111,7 @@ export default function Login() {
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Select Your Role
               </label>
-              <select
+              {/* <select
                 value={selectedRole}
                 onChange={(e) => setSelectedRole(e.target.value)}
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -63,7 +127,7 @@ export default function Login() {
                 <p className="mt-2 text-sm text-gray-600">
                   {roleDescription[selectedRole]}
                 </p>
-              )}
+              )} */}
             </div>
 
             {/* Username */}
